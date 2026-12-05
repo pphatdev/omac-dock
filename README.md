@@ -11,8 +11,8 @@ It runs as an Omarchy shell **service plugin** (`pphat.omac-dock`) and replaces 
 - **Launch bounce** — an icon bounces while its app starts.
 - **Smart click** — clicking an app brings forward its window on the current workspace first, then a minimized one, then one elsewhere; clicking again cycles through them. Middle-click always opens a new window.
 - **Minimize support** — windows minimized to `special:minimized` stay in the dock and come back to the current workspace on click.
-- **Drag to reorder** — drag icons to rearrange them; pinned order is saved back to `dock.pinned`.
-- **App grid** — the apps button at the end opens a searchable grid of every app (type to filter, arrows to move, Enter to launch, Esc to close; right-click to pin/unpin).
+- **Drag to reorder** — drag an app along the dock and the icons it passes step aside; dropping saves the new order to `dock.pinned`. A running app dropped among the pinned ones is pinned there. Separators and the apps button stay put.
+- **App grid** — the apps button at the end opens a searchable grid of every app on a frosted card that matches the dock: type to filter, arrows to move, Enter to launch, Esc to close, right-click to keep an app in the dock or take it out. Apps already in the dock carry an accent dot.
 - **Any edge** — drag the apps button toward another screen edge to move the dock there. The bar's edge is skipped.
 - **Settings menu** — right-click the apps button for position, workspace layout (tiling / floating / scrolling) and visibility.
 - **Fullscreen aware** — hides while a fullscreen window covers its screen.
@@ -28,7 +28,7 @@ It runs as an Omarchy shell **service plugin** (`pphat.omac-dock`) and replaces 
 Clone (or symlink) the plugin into the shell's plugin directory under its id:
 
 ```sh
-git clone git@github.com:pphatdev/omac-doc.git ~/Projects/omac-dock
+git clone git@github.com:pphatdev/omac-dock.git ~/Projects/omac-dock
 ln -s ~/Projects/omac-dock ~/.config/omarchy/plugins/pphat.omac-dock
 ```
 
@@ -45,7 +45,19 @@ Then enable it in `~/.config/omarchy/shell.json` and turn the stock dock off:
 }
 ```
 
-Restart the shell to load it.
+Restart the shell to load it:
+
+```sh
+omarchy-restart-shell
+```
+
+### Keybinding for the app grid
+
+The grid can also be opened or closed over IPC, for example from a Hyprland keybinding:
+
+```sh
+qs ipc -p /usr/share/omarchy/shell call pphat.omac-dock apps
+```
 
 ## Configuration
 
@@ -92,6 +104,10 @@ node --test tests/*.test.cjs
 ```
 
 To add a translation, copy `i18n/en.json` to `i18n/<lang>.json` and translate the values.
+
+After editing the QML, restart the shell with `omarchy-restart-shell`: `omarchy-shell shell reloadPlugins` keeps the previously compiled component and runs the old code.
+
+`AppGrid.qml` is loaded with a `Loader` by URL rather than used as a type: the shell's `qs:` scheme does not resolve a plugin's sibling files as types, and a failed type lookup stops the whole dock from loading without logging an error.
 
 ## License
 
