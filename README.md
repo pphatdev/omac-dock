@@ -20,7 +20,7 @@ It runs as an Omarchy shell **service plugin** (`pphat.omac-dock`) and replaces 
 - **App grid** — the apps button at the end opens a searchable grid of every app on a frosted card that matches the dock: type to filter, arrows to move, Enter to launch, Esc to close, right-click to keep an app in the dock or take it out. Apps already in the dock carry an accent dot.
 - **Any edge** — drag the apps button toward another screen edge to move the dock there. The bar's edge is skipped.
 - **Settings menu** — right-click the apps button for position, workspace layout (tiling / floating / scrolling), visibility, and rounded window corners.
-- **Rounded windows** — while the dock runs, app windows and their borders get rounded corners to match its shelf. Uncheck *Round Window Corners* in the settings menu to keep the theme's corners.
+- **Rounded windows** — optionally, app windows and their borders get rounded corners to match the shelf while the dock runs. Off by default; check *Round Window Corners* in the settings menu to turn it on.
 - **Fullscreen aware** — hides while a fullscreen window covers its screen.
 - **Web and TUI apps** — windows from Omarchy web apps and terminal apps are matched to the launcher entry that opened them.
 
@@ -28,17 +28,32 @@ It runs as an Omarchy shell **service plugin** (`pphat.omac-dock`) and replaces 
 
 - Omarchy with the Quickshell-based shell (plugins in `~/.config/omarchy/plugins/`)
 - Hyprland
+- `hyprctl`, `jq` and `bash`, which Omarchy installs
 
 ## Installation
 
-Clone (or symlink) the plugin into the shell's plugin directory under its id:
+Add and enable the plugin:
+
+```sh
+omarchy plugin add https://github.com/pphatdev/omac-dock --enable
+```
+
+To work on it instead, clone it anywhere and link it into the shell's plugin directory under its id:
 
 ```sh
 git clone git@github.com:pphatdev/omac-dock.git ~/Projects/omac-dock
 ln -s ~/Projects/omac-dock ~/.config/omarchy/plugins/pphat.omac-dock
+omarchy plugin enable pphat.omac-dock
 ```
 
-Then enable it in `~/.config/omarchy/shell.json` and turn the stock dock off:
+Then turn the stock dock off, and restart the shell to load the plugin:
+
+```sh
+omarchy dock visibility off
+omarchy-restart-shell
+```
+
+Together, these commands leave this in `~/.config/omarchy/shell.json`:
 
 ```jsonc
 {
@@ -46,16 +61,34 @@ Then enable it in `~/.config/omarchy/shell.json` and turn the stock dock off:
     "visibility": "off"          // keeps the stock dock away
   },
   "plugins": [
-    { "id": "pphat.omac-dock", "visibility": "always" }
+    { "id": "pphat.omac-dock" }
   ]
 }
 ```
 
-Restart the shell to load it:
+### Updating
 
 ```sh
+omarchy plugin update pphat.omac-dock
 omarchy-restart-shell
 ```
+
+### Uninstalling
+
+Remove the plugin, which also takes it out of `plugins`:
+
+```sh
+omarchy plugin remove pphat.omac-dock
+```
+
+Then bring the stock dock back (`first-app` is Omarchy's default) and restart the shell:
+
+```sh
+omarchy dock visibility first-app
+omarchy-restart-shell
+```
+
+If *Round Window Corners* was on, its Hyprland toggle (`~/.local/state/omarchy/toggles/hypr/omac-dock-corners.lua`) is deleted once the plugin is gone from `plugins`; delete it by hand if it remains, then run `omarchy-restart-hyprctl`.
 
 ### Keybinding for the app grid
 
@@ -73,7 +106,7 @@ The dock's own settings live in its entry in `shell.json`'s `plugins` list — n
 | ------------ | -------------------------------------------- | ----------- |
 | `position`   | `top`, `bottom`, `left`, `right`             | `bottom`    |
 | `visibility` | `always`, `first-app`, `hidden`, `off`       | `hidden`    |
-| `windowCorners` | `rounded`, `theme`                        | `rounded`   |
+| `windowCorners` | `rounded`, `theme`                        | `theme`     |
 
 - `always` — always shown
 - `first-app` — shown until the workspace has a window
@@ -107,6 +140,7 @@ Sizing (icon size, magnification strength and reach, gaps) is tuned at the top o
 | `scripts/focus-window`     | Brings a window forward from the dock, raising it without focus and leaving the pointer where it is |
 | `tests/`                | Unit tests for `DockModel.js`                                           |
 | `docs/`                 | Demo video and its GIF preview                                          |
+| `preview.png`           | Marketplace preview image                                               |
 | `llms.txt`              | Summary and links for AI agents ([llmstxt.org](https://llmstxt.org))     |
 
 ## Development

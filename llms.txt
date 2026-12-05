@@ -1,19 +1,19 @@
 # Omac Dock
 
-> A macOS-style dock for the Omarchy shell (Quickshell on Hyprland), installed as the service plugin `pphat.omac-dock`. It replaces Omarchy's stock dock. It adds icon magnification, running-app dots, a launch bounce, click to minimize and restore with a scale animation, drag to reorder, a searchable app grid, docking on any screen edge, and rounded window corners.
+> A macOS-style dock for the Omarchy shell (Quickshell on Hyprland), installed as the service plugin `pphat.omac-dock`. It replaces Omarchy's stock dock. It adds icon magnification, running-app dots, a launch bounce, click to minimize and restore with a scale animation, drag to reorder, a searchable app grid, docking on any screen edge, and optional rounded window corners.
 
 Key facts for installing and configuring it:
 
 - Requirements: Omarchy with its Quickshell-based shell (plugins live in `~/.config/omarchy/plugins/`) and Hyprland.
-- Install: clone https://github.com/pphatdev/omac-dock, then symlink it as `~/.config/omarchy/plugins/pphat.omac-dock`. The folder name must be the plugin id.
-- Enable it in `~/.config/omarchy/shell.json`:
-  - Set `"dock": { "visibility": "off" }` to hide the stock dock.
-  - Add `{ "id": "pphat.omac-dock" }` to `plugins`.
-  - Run `omarchy-restart-shell`. `omarchy-shell shell reloadPlugins` keeps the old compiled code and is not enough.
+- Dependencies: `hyprctl`, `jq` and `bash`, all of which ship with Omarchy.
+- Install: `omarchy plugin add https://github.com/pphatdev/omac-dock --enable`. To install by hand instead, clone the repo and symlink it as `~/.config/omarchy/plugins/pphat.omac-dock`; the folder name must be the plugin id.
+- Then hide the stock dock with `omarchy dock visibility off` (sets `"dock": { "visibility": "off" }` in `~/.config/omarchy/shell.json`), and run `omarchy-restart-shell`. `omarchy plugin add --enable` adds `{ "id": "pphat.omac-dock" }` to `plugins`.
+  - Restarting matters: `omarchy-shell shell reloadPlugins` keeps the old compiled code and is not enough.
+- Uninstall: `omarchy plugin remove pphat.omac-dock`, then `omarchy dock visibility first-app` (Omarchy's default) to bring the stock dock back, and `omarchy-restart-shell`. If rounded corners were on and `~/.local/state/omarchy/toggles/hypr/omac-dock-corners.lua` remains, delete it and run `omarchy-restart-hyprctl`.
 - Settings go in the plugin's own entry in `plugins`, never in `dock`:
   - `position`: `top`, `bottom`, `left` or `right`; default `bottom`. If it is the bar's edge, the dock uses the opposite edge.
   - `visibility`: `always`, `first-app`, `hidden` or `off`; default `hidden` (auto-hide).
-  - `windowCorners`: `rounded` or `theme`; default `rounded`.
+  - `windowCorners`: `rounded` or `theme`; default `theme`. `rounded` writes a Hyprland toggle for rounded window corners and reloads Hyprland.
   - These can also be changed from the right-click menu on the dock's apps button.
 - Pinned apps come from `dock.pinned`, the stock dock's list, so `omarchy dock pin <app>` and `omarchy dock unpin <app>` work.
 - Per-app click behaviour: set `X-Omarchy-Dock-Click=new` or `=workspace` in the app's `.desktop` entry.
