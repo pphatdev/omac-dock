@@ -1,0 +1,51 @@
+#!/bin/bash
+
+# Puts the dock's rounded-corners toggle in Omarchy's Hyprland toggles folder,
+# or takes it out, and reloads Hyprland when that changes anything.
+#
+# Usage: sync-corners on <source.lua>
+#        sync-corners off
+#
+# The toggle is written to a temporary file beside it and renamed into place.
+# A rename replaces whatever is at the destination, a symlink included,
+# without following it. So a link left there can never redirect the write
+# into another file, and Hyprland never reads a half-written toggle.
+
+set -euo pipefail
+
+dir="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/toggles/hypr"
+target="$dir/omac-dock-corners.lua"
+
+reload() {
+  OMARCHY_RELOAD_SKIP_REPLACED=1 omarchy-restart-hyprctl
+}
+
+case ${1:-} in
+on)
+  source=${2:-}
+  [[ -f $source && ! -L $source ]] || exit 1
+  # Already in place: nothing to write, and no reload.
+  if [[ -f $target && ! -L $target ]] && cmp -s -- "$source" "$target"; then
+    exit 0
+  fi
+  mkdir -p -- "$dir"
+  # Not named *.lua, so Hyprland never loads it half-written.
+  tmp=$(mktemp -- "$dir/.omac-dock-corners.XXXXXX")
+  trap 'rm -f -- "$tmp"' EXIT
+  cat -- "$source" >"$tmp"
+  chmod 644 -- "$tmp"
+  mv -fT -- "$tmp" "$target"
+  trap - EXIT
+  reload
+  ;;
+off)
+  # rm removes a symlink itself, never the file it points to.
+  [[ -e $target || -L $target ]] || exit 0
+  rm -f -- "$target"
+  reload
+  ;;
+*)
+  echo "usage: sync-corners on <source.lua> | off" >&2
+  exit 2
+  ;;
+esac

@@ -138,7 +138,8 @@ Sizing (icon size, magnification strength and reach, gaps) is tuned at the top o
 | `hypr/rounded-corners.lua` | Hyprland toggle for rounded window corners                           |
 | `scripts/minimize-windows` | Minimizes windows to the dock (Omarchy's own command is a no-op while the stock dock is off) |
 | `scripts/focus-window`     | Brings a window forward from the dock, raising it without focus and leaving the pointer where it is |
-| `tests/`                | Unit tests for `DockModel.js`                                           |
+| `scripts/sync-corners`     | Installs or removes the rounded-corners toggle, atomically and never through a symlink |
+| `tests/`                | Unit tests for `DockModel.js`, the translations and `scripts/sync-corners` |
 | `docs/`                 | Demo video and its GIF preview                                          |
 | `preview.png`           | Marketplace preview image                                               |
 | `llms.txt`              | Summary and links for AI agents ([llmstxt.org](https://llmstxt.org))     |

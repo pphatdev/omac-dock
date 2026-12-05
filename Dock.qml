@@ -263,19 +263,13 @@ Item {
   // Hyprland loads every toggle in Omarchy's toggles folder, so the dock puts
   // a copy of its rounding there while it runs. A copy, as the folder skips
   // links. Hyprland is reloaded only when the toggle changes: a shell restart
-  // that finds it in place costs nothing.
+  // that finds it in place costs nothing. The script writes the toggle
+  // atomically and never through a symlink.
   readonly property string cornersSource: String(Qt.resolvedUrl("hypr/rounded-corners.lua")).replace(/^file:\/\//, "")
-  readonly property string cornersToggle: "\"${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/toggles/hypr/omac-dock-corners.lua\""
-  readonly property string reloadHyprland: "OMARCHY_RELOAD_SKIP_REPLACED=1 omarchy-restart-hyprctl"
+  readonly property string cornersScript: String(Qt.resolvedUrl("scripts/sync-corners")).replace(/^file:\/\//, "")
 
   function syncCorners(on) {
-    var target = root.cornersToggle
-    if (on) {
-      var source = Util.shellQuote(root.cornersSource)
-      Util.execDetached("cmp -s " + source + " " + target + " || { mkdir -p \"$(dirname " + target + ")\" && cp " + source + " " + target + " && " + root.reloadHyprland + "; }")
-    } else {
-      Util.execDetached("[ -f " + target + " ] && rm -f " + target + " && " + root.reloadHyprland)
-    }
+    Util.execArgv(on ? ["bash", root.cornersScript, "on", root.cornersSource] : ["bash", root.cornersScript, "off"])
   }
 
   onRoundCornersChanged: syncCorners(roundCorners)

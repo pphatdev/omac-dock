@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "pphat.omac-dock",
   "name": "Omac Dock",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": "pphat",
   "description": "A frosted app dock with magnification, running dots and launch bounce",
   "kinds": [
