@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "pphat.omac-dock",
+  "name": "Omac Dock",
+  "version": "1.0.0",
+  "author": "pphat",
+  "description": "A frosted app dock with magnification, running dots and launch bounce",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Dock.qml"
+  }
+}
