@@ -4,7 +4,7 @@ A macOS-style dock for the [Omarchy](https://omarchy.org) shell: a frosted shelf
 
 It runs as an Omarchy shell **service plugin** (`pphat.omac-dock`) and replaces the stock dock.
 
-[![Omac Dock demo: magnification, the app grid, and moving the dock between screen edges](docs/demo.gif)](docs/demo.mp4)
+[![Omac Dock demo: clicking an app to minimize and restore it, magnification, and moving the dock between screen edges](docs/demo.gif)](docs/demo.mp4)
 
 *Click the preview for the full-quality video.*
 
