@@ -347,6 +347,31 @@ function pickWindow(windows, workspaceId) {
 }
 
 
+// What a click on an app does, as macOS's dock with minimize-on-click: an app
+// in front (one of its windows on this workspace is focused) hides, every one
+// of its windows here minimized to the dock; an app with nothing here but
+// minimized windows comes back whole. Anything else is left to
+// pickClickWindow. Gives { action: "hide" | "restore" | "pick", windows }
+// with windows the indices acted on. Windows are
+// { workspaceId, minimized, activated }.
+function clickAction(windows, workspaceId) {
+  var list = windows || []
+  var here = []
+  var minimized = []
+  var focused = false
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].minimized) {
+      minimized.push(i)
+    } else if (list[i].workspaceId === workspaceId) {
+      here.push(i)
+      if (list[i].activated) focused = true
+    }
+  }
+  if (focused) return { action: "hide", windows: here }
+  if (here.length === 0 && minimized.length > 0) return { action: "restore", windows: minimized }
+  return { action: "pick", windows: [] }
+}
+
 // The window a click on the app brings forward, or -1 to launch it instead.
 // The mode is the app's X-Omarchy-Dock-Click: "new" launches, since each
 // window is wanted fresh, and "workspace" brings back a window only from the
@@ -393,6 +418,7 @@ if (typeof module !== "undefined") {
     pinsInOrder: pinsInOrder,
     pinsAfterMove: pinsAfterMove,
     shiftedIndex: shiftedIndex,
+    clickAction: clickAction,
     pickWindow: pickWindow,
     pickClickWindow: pickClickWindow
   }

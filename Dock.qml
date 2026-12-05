@@ -403,6 +403,21 @@ Item {
     }
   }
 
+  function hyprAddress(window) {
+    var address = String(window.address || "").trim()
+    if (address && address.indexOf("0x") !== 0) address = "0x" + address
+    return /^0x[0-9a-f]+$/i.test(address) ? address : ""
+  }
+
+  // Hides windows to the dock, as Super+M would with the stock dock on.
+  function minimize(windows, workspaceId) {
+    var addresses = windows.map(root.hyprAddress).filter(function(address) { return address !== "" })
+    if (addresses.length === 0 || !(workspaceId >= 1)) return
+    Util.execArgv(["bash", root.minimizeScript, String(workspaceId)].concat(addresses))
+  }
+
+  readonly property string minimizeScript: String(Qt.resolvedUrl("scripts/minimize-windows")).replace(/^file:\/\//, "")
+
   function bringForward(window) {
     var address = String(window.address || "").trim()
     if (address && address.indexOf("0x") !== 0) address = "0x" + address
@@ -429,6 +444,17 @@ Item {
     }
     var monitor = Hyprland.focusedMonitor
     var workspaceId = monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : -1
+    // As macOS's dock with minimize-on-click: the app in front hides, and a
+    // hidden app comes back with every window it hid.
+    var click = DockModel.clickAction(item.windows, workspaceId)
+    if (click.action === "hide") {
+      root.minimize(click.windows.map(function(index) { return item.windows[index] }), workspaceId)
+      return
+    }
+    if (click.action === "restore") {
+      for (var i = 0; i < click.windows.length; i++) root.bringForward(item.windows[click.windows[i]])
+      return
+    }
     // X-Omarchy-Dock-Click in the app's entry can ask for a fresh window, or
     // only this workspace's, instead of any of the app's windows.
     var mode = root.appLibrary ? root.appLibrary.dockClickMode(key) : ""
@@ -436,6 +462,7 @@ Item {
     if (index < 0) root.launch(key)
     else root.bringForward(item.windows[index])
   }
+
 
   // ── All apps ────────────────────────────────────────────────────────────
   // Loaded by URL: the shell's qs: scheme does not resolve a plugin's sibling
@@ -1204,6 +1231,19 @@ Item {
               onTriggered: win.openSubmenu = "visibility"
             }
 
+            PopupMenuRow {
+              id: cornersRow
+              visible: win.settingsMenu
+              text: strings.t("menu.roundCorners")
+              checked: root.roundCorners
+              onHoveredChanged: if (hovered) win.openSubmenu = ""
+              onTriggered: {
+                var round = !root.roundCorners
+                win.closeMenu()
+                root.saveSetting("windowCorners", round ? "rounded" : "theme")
+              }
+            }
+
             // An app's menu.
             PopupMenuRow {
               id: newRow
@@ -1231,19 +1271,6 @@ Item {
             PopupMenuRow {
               id: quitRow
               visible: menu.running
-            PopupMenuRow {
-              id: cornersRow
-              visible: win.settingsMenu
-              text: strings.t("menu.roundCorners")
-              checked: root.roundCorners
-              onHoveredChanged: if (hovered) win.openSubmenu = ""
-              onTriggered: {
-                var round = !root.roundCorners
-                win.closeMenu()
-                root.saveSetting("windowCorners", round ? "rounded" : "theme")
-              }
-            }
-
               text: strings.t("menu.quit")
               onTriggered: {
                 var key = win.menuKey
