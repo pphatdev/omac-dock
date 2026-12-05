@@ -116,4 +116,4 @@ After editing the QML, restart the shell with `omarchy-restart-shell`: `omarchy-
 
 ## License
 
-TBD
+[MIT](LICENSE). Parts of the dock's logic are adapted from Omarchy's built-in dock, which is MIT-licensed by David Heinemeier Hansson; its notice is kept in [LICENSE](LICENSE).
