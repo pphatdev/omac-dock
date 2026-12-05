@@ -1,0 +1,44 @@
+# Omac Dock
+
+> A macOS-style dock for the Omarchy shell (Quickshell on Hyprland), installed as the service plugin `pphat.omac-dock`. It replaces Omarchy's stock dock. It adds icon magnification, running-app dots, a launch bounce, click to minimize and restore with a scale animation, drag to reorder, a searchable app grid, docking on any screen edge, and rounded window corners.
+
+Key facts for installing and configuring it:
+
+- Requirements: Omarchy with its Quickshell-based shell (plugins live in `~/.config/omarchy/plugins/`) and Hyprland.
+- Install: clone https://github.com/pphatdev/omac-dock, then symlink it as `~/.config/omarchy/plugins/pphat.omac-dock`. The folder name must be the plugin id.
+- Enable it in `~/.config/omarchy/shell.json`:
+  - Set `"dock": { "visibility": "off" }` to hide the stock dock.
+  - Add `{ "id": "pphat.omac-dock" }` to `plugins`.
+  - Run `omarchy-restart-shell`. `omarchy-shell shell reloadPlugins` keeps the old compiled code and is not enough.
+- Settings go in the plugin's own entry in `plugins`, never in `dock`:
+  - `position`: `top`, `bottom`, `left` or `right`; default `bottom`. If it is the bar's edge, the dock uses the opposite edge.
+  - `visibility`: `always`, `first-app`, `hidden` or `off`; default `hidden` (auto-hide).
+  - `windowCorners`: `rounded` or `theme`; default `rounded`.
+  - These can also be changed from the right-click menu on the dock's apps button.
+- Pinned apps come from `dock.pinned`, the stock dock's list, so `omarchy dock pin <app>` and `omarchy dock unpin <app>` work.
+- Per-app click behaviour: set `X-Omarchy-Dock-Click=new` or `=workspace` in the app's `.desktop` entry.
+- Toggle the app grid over IPC, for example from a keybinding: `qs ipc -p /usr/share/omarchy/shell call pphat.omac-dock apps`.
+- Tests: `node --test tests/*.test.cjs`. They cover `DockModel.js` (pure logic, no Quickshell) and the i18n files.
+- License: MIT.
+
+## Docs
+
+- [README](https://raw.githubusercontent.com/pphatdev/omac-dock/main/README.md): features, installation, configuration, project layout, development notes
+- [Plugin manifest](https://raw.githubusercontent.com/pphatdev/omac-dock/main/manifest.json): plugin id, kind (`service`) and entry point
+- [License](https://raw.githubusercontent.com/pphatdev/omac-dock/main/LICENSE): MIT, with the Omarchy notice for the adapted dock logic
+
+## Source
+
+- [Dock.qml](https://raw.githubusercontent.com/pphatdev/omac-dock/main/Dock.qml): the dock, covering config, windows, layout, menus, click handling and the minimize/restore animation
+- [AppGrid.qml](https://raw.githubusercontent.com/pphatdev/omac-dock/main/AppGrid.qml): the searchable app grid
+- [DockModel.js](https://raw.githubusercontent.com/pphatdev/omac-dock/main/DockModel.js): pure logic for placement, ordering, click actions, window picking and app matching
+- [scripts/minimize-windows](https://raw.githubusercontent.com/pphatdev/omac-dock/main/scripts/minimize-windows): minimizes windows to `special:minimized` (Omarchy's own command does nothing while the stock dock is off)
+- [scripts/focus-window](https://raw.githubusercontent.com/pphatdev/omac-dock/main/scripts/focus-window): brings a window back, raising it without focus and leaving the pointer where it is
+- [hypr/rounded-corners.lua](https://raw.githubusercontent.com/pphatdev/omac-dock/main/hypr/rounded-corners.lua): the Hyprland toggle the dock installs for rounded window corners
+
+## Optional
+
+- [English strings](https://raw.githubusercontent.com/pphatdev/omac-dock/main/i18n/en.json): UI text. Add a language by copying it to `i18n/<lang>.json`.
+- [Khmer strings](https://raw.githubusercontent.com/pphatdev/omac-dock/main/i18n/km.json): Khmer translation
+- [DockModel tests](https://raw.githubusercontent.com/pphatdev/omac-dock/main/tests/DockModel.test.cjs): unit tests for the pure logic
+- [Demo video](https://github.com/pphatdev/omac-dock/blob/main/docs/demo.mp4): the dock in use

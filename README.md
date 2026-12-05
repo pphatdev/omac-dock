@@ -107,6 +107,7 @@ Sizing (icon size, magnification strength and reach, gaps) is tuned at the top o
 | `scripts/focus-window`     | Brings a window forward from the dock, raising it without focus and leaving the pointer where it is |
 | `tests/`                | Unit tests for `DockModel.js`                                           |
 | `docs/`                 | Demo video and its GIF preview                                          |
+| `llms.txt`              | Summary and links for AI agents ([llmstxt.org](https://llmstxt.org))     |
 
 ## Development
 
