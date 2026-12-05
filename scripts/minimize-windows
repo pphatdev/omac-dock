@@ -1,0 +1,30 @@
+#!/bin/bash
+
+# Minimize windows to the dock, as omarchy-hyprland-window-minimize does: each
+# is tagged with the workspace it left and moved to the special workspace the
+# dock brings windows back from. That command does nothing while the stock
+# dock is off, which is how this dock is run, so the dock does it itself.
+#
+# Usage: minimize-windows <workspace-id> <window-address>...
+
+set -euo pipefail
+
+workspace=${1:-}
+shift || true
+[[ $workspace =~ ^[0-9]+$ ]] || exit 1
+
+clients=$(hyprctl clients -j)
+
+for address in "$@"; do
+  [[ $address =~ ^0x[0-9a-fA-F]+$ ]] || continue
+  while read -r tag; do
+    [[ $tag =~ ^omarchy-minimized-from-[0-9]+$ && $tag != "omarchy-minimized-from-$workspace" ]] || continue
+    hyprctl dispatch "hl.dsp.window.tag({ tag = \"-$tag\", window = \"address:$address\" })" >/dev/null
+  done < <(jq -r --arg address "$address" '.[] | select(.address == $address) | (.tags // [])[]' <<<"$clients")
+  hyprctl dispatch "hl.dsp.window.tag({ tag = \"+omarchy-minimized-from-$workspace\", window = \"address:$address\" })" >/dev/null
+  hyprctl dispatch "hl.dsp.window.move({ workspace = \"special:minimized\", follow = false, window = \"address:$address\" })" >/dev/null
+done
+
+# Focus would otherwise stay with a minimized window, and the next window
+# opened would join it on the hidden workspace.
+hyprctl dispatch "hl.dsp.focus({ workspace = \"$workspace\" })" >/dev/null

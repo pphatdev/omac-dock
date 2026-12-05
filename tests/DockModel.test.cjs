@@ -83,3 +83,16 @@ test("shiftedIndex makes room between where a drag started and where it is", () 
   assert.deepEqual([0, 1, 2, 3, 4].map((i) => DockModel.shiftedIndex(i, 3, 1)), [0, 2, 3, 3, 4])
   assert.equal(DockModel.shiftedIndex(2, -1, -1), 2)
 })
+
+test("clickAction hides an app in front and brings a hidden one back", () => {
+  const w = (workspaceId, extra) => ({ workspaceId, minimized: false, activated: false, ...extra })
+  // Focused here: hide every window of it on this workspace, not elsewhere.
+  assert.deepEqual(DockModel.clickAction([w(1, { activated: true }), w(1), w(2)], 1), { action: "hide", windows: [0, 1] })
+  // Only minimized windows: restore them all.
+  assert.deepEqual(DockModel.clickAction([w(-1, { minimized: true }), w(-1, { minimized: true })], 1), { action: "restore", windows: [0, 1] })
+  // Here but not focused: bring one forward as before.
+  assert.equal(DockModel.clickAction([w(1), w(-1, { minimized: true })], 1).action, "pick")
+  // Focused on another workspace only: not in front here.
+  assert.equal(DockModel.clickAction([w(2, { activated: true })], 1).action, "pick")
+  assert.equal(DockModel.clickAction([], 1).action, "pick")
+})

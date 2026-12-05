@@ -13,12 +13,13 @@ It runs as an Omarchy shell **service plugin** (`pphat.omac-dock`) and replaces 
 - **Magnification** — the icon under the pointer grows and its neighbours swell and make room.
 - **Running indicators** — a dot under every app with an open window; pinned apps keep their slot whether or not they run.
 - **Launch bounce** — an icon bounces while its app starts.
-- **Smart click** — clicking an app brings forward its window on the current workspace first, then a minimized one, then one elsewhere; clicking again cycles through them. Middle-click always opens a new window.
+- **Click to toggle** — as macOS's dock with minimize-on-click: clicking the app in front minimizes its windows on this workspace to the dock, and clicking it again brings them all back. Clicking any other app brings forward its window on the current workspace first, then a minimized one, then one elsewhere; clicking again cycles through them. Middle-click always opens a new window.
 - **Minimize support** — windows minimized to `special:minimized` stay in the dock and come back to the current workspace on click.
 - **Drag to reorder** — drag an app along the dock and the icons it passes step aside; dropping saves the new order to `dock.pinned`. A running app dropped among the pinned ones is pinned there. Separators and the apps button stay put.
 - **App grid** — the apps button at the end opens a searchable grid of every app on a frosted card that matches the dock: type to filter, arrows to move, Enter to launch, Esc to close, right-click to keep an app in the dock or take it out. Apps already in the dock carry an accent dot.
 - **Any edge** — drag the apps button toward another screen edge to move the dock there. The bar's edge is skipped.
-- **Settings menu** — right-click the apps button for position, workspace layout (tiling / floating / scrolling) and visibility.
+- **Settings menu** — right-click the apps button for position, workspace layout (tiling / floating / scrolling), visibility, and rounded window corners.
+- **Rounded windows** — while the dock runs, app windows and their borders get rounded corners to match its shelf. Uncheck *Round Window Corners* in the settings menu to keep the theme's corners.
 - **Fullscreen aware** — hides while a fullscreen window covers its screen.
 - **Web and TUI apps** — windows from Omarchy web apps and terminal apps are matched to the launcher entry that opened them.
 
@@ -71,6 +72,7 @@ The dock's own settings live in its entry in `shell.json`'s `plugins` list — n
 | ------------ | -------------------------------------------- | ----------- |
 | `position`   | `top`, `bottom`, `left`, `right`             | `bottom`    |
 | `visibility` | `always`, `first-app`, `hidden`, `off`       | `hidden`    |
+| `windowCorners` | `rounded`, `theme`                        | `rounded`   |
 
 - `always` — always shown
 - `first-app` — shown until the workspace has a window
@@ -78,6 +80,8 @@ The dock's own settings live in its entry in `shell.json`'s `plugins` list — n
 - `off` — never shown
 
 If the saved position is the bar's edge, the dock uses the opposite edge.
+
+`windowCorners: "rounded"` copies [`hypr/rounded-corners.lua`](hypr/rounded-corners.lua) into Omarchy's Hyprland toggles (`~/.local/state/omarchy/toggles/hypr/omac-dock-corners.lua`) and reloads Hyprland when it changes. Edit that file's `rounding` to change the radius. The toggle is removed when the setting is `theme` or the plugin is taken out of `plugins`.
 
 **Pinned apps** come from `dock.pinned`, the same list the stock dock uses, so `omarchy dock pin <app>` / `omarchy dock unpin <app>` keep working.
 
@@ -96,7 +100,9 @@ Sizing (icon size, magnification strength and reach, gaps) is tuned at the top o
 | `Dock.qml`              | The dock: config, windows, layout, menus, animations                    |
 | `AppGrid.qml`           | The searchable app grid                                                 |
 | `DockModel.js`          | Pure logic with no Quickshell dependency (positions, ordering, window picking, app matching) |
-| `i18n/en.json`          | UI strings                                                              |
+| `i18n/`                 | UI strings: `en.json` and `km.json` (Khmer)                             |
+| `hypr/rounded-corners.lua` | Hyprland toggle for rounded window corners                           |
+| `scripts/minimize-windows` | Minimizes windows to the dock (Omarchy's own command is a no-op while the stock dock is off) |
 | `tests/`                | Unit tests for `DockModel.js`                                           |
 | `docs/`                 | Demo video and its GIF preview                                          |
 

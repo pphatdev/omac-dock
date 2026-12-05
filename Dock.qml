@@ -86,6 +86,9 @@ Item {
   // Hidden until the pointer reaches the edge unless set otherwise, as this
   // dock always was.
   readonly property string visibility: DockModel.normalizeVisibility(settings.visibility, true)
+  // Windows get rounded corners to match the shelf, unless set back to the
+  // theme's own.
+  readonly property bool roundCorners: settings.windowCorners !== "theme"
 
   function saveSetting(key, value) {
     var entry = { id: root.pluginId }
@@ -249,7 +252,37 @@ Item {
   }
 
   onItemsChanged: Qt.callLater(root.syncModel)
-  Component.onCompleted: syncModel()
+  Component.onCompleted: {
+    syncModel()
+    syncCorners(roundCorners)
+  }
+
+  // ── Window corners ──────────────────────────────────────────────────────
+  // Hyprland loads every toggle in Omarchy's toggles folder, so the dock puts
+  // a copy of its rounding there while it runs. A copy, as the folder skips
+  // links. Hyprland is reloaded only when the toggle changes: a shell restart
+  // that finds it in place costs nothing.
+  readonly property string cornersSource: String(Qt.resolvedUrl("hypr/rounded-corners.lua")).replace(/^file:\/\//, "")
+  readonly property string cornersToggle: "\"${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/toggles/hypr/omac-dock-corners.lua\""
+  readonly property string reloadHyprland: "OMARCHY_RELOAD_SKIP_REPLACED=1 omarchy-restart-hyprctl"
+
+  function syncCorners(on) {
+    var target = root.cornersToggle
+    if (on) {
+      var source = Util.shellQuote(root.cornersSource)
+      Util.execDetached("cmp -s " + source + " " + target + " || { mkdir -p \"$(dirname " + target + ")\" && cp " + source + " " + target + " && " + root.reloadHyprland + "; }")
+    } else {
+      Util.execDetached("[ -f " + target + " ] && rm -f " + target + " && " + root.reloadHyprland)
+    }
+  }
+
+  onRoundCornersChanged: syncCorners(roundCorners)
+
+  // The dock also goes away when the shell restarts, which should leave the
+  // corners alone; only a plugin taken out of shell.json takes them back.
+  Component.onDestruction: {
+    if (DockModel.pluginEntry(root.parseJson(userFile.text()), root.pluginId).id !== root.pluginId) syncCorners(false)
+  }
 
   // Unscaled slot lengths along the dock, so magnification is reckoned from
   // where icons rest rather than from where they have been pushed (which
@@ -370,6 +403,21 @@ Item {
     }
   }
 
+  function hyprAddress(window) {
+    var address = String(window.address || "").trim()
+    if (address && address.indexOf("0x") !== 0) address = "0x" + address
+    return /^0x[0-9a-f]+$/i.test(address) ? address : ""
+  }
+
+  // Hides windows to the dock, as Super+M would with the stock dock on.
+  function minimize(windows, workspaceId) {
+    var addresses = windows.map(root.hyprAddress).filter(function(address) { return address !== "" })
+    if (addresses.length === 0 || !(workspaceId >= 1)) return
+    Util.execArgv(["bash", root.minimizeScript, String(workspaceId)].concat(addresses))
+  }
+
+  readonly property string minimizeScript: String(Qt.resolvedUrl("scripts/minimize-windows")).replace(/^file:\/\//, "")
+
   function bringForward(window) {
     var address = String(window.address || "").trim()
     if (address && address.indexOf("0x") !== 0) address = "0x" + address
@@ -396,6 +444,17 @@ Item {
     }
     var monitor = Hyprland.focusedMonitor
     var workspaceId = monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : -1
+    // As macOS's dock with minimize-on-click: the app in front hides, and a
+    // hidden app comes back with every window it hid.
+    var click = DockModel.clickAction(item.windows, workspaceId)
+    if (click.action === "hide") {
+      root.minimize(click.windows.map(function(index) { return item.windows[index] }), workspaceId)
+      return
+    }
+    if (click.action === "restore") {
+      for (var i = 0; i < click.windows.length; i++) root.bringForward(item.windows[click.windows[i]])
+      return
+    }
     // X-Omarchy-Dock-Click in the app's entry can ask for a fresh window, or
     // only this workspace's, instead of any of the app's windows.
     var mode = root.appLibrary ? root.appLibrary.dockClickMode(key) : ""
@@ -403,6 +462,7 @@ Item {
     if (index < 0) root.launch(key)
     else root.bringForward(item.windows[index])
   }
+
 
   // ── All apps ────────────────────────────────────────────────────────────
   // Loaded by URL: the shell's qs: scheme does not resolve a plugin's sibling
@@ -1115,7 +1175,7 @@ Item {
 
           visible: win.menuOpen && win.out
           width: Math.max(Style.space(140), positionRow.contentWidth, layoutRow.contentWidth, visibilityRow.contentWidth,
-            newRow.contentWidth, pinRow.contentWidth, quitRow.contentWidth) + Style.spacing.sm * 2
+            cornersRow.contentWidth, newRow.contentWidth, pinRow.contentWidth, quitRow.contentWidth) + Style.spacing.sm * 2
           height: menuColumn.implicitHeight + Style.spacing.sm * 2
           x: Math.round(win.px(along, across, acrossSize, body.width))
           y: Math.round(win.py(along, across, acrossSize, body.height))
@@ -1169,6 +1229,19 @@ Item {
               highlighted: win.openSubmenu === "visibility"
               onHoveredChanged: if (hovered) win.openSubmenu = "visibility"
               onTriggered: win.openSubmenu = "visibility"
+            }
+
+            PopupMenuRow {
+              id: cornersRow
+              visible: win.settingsMenu
+              text: strings.t("menu.roundCorners")
+              checked: root.roundCorners
+              onHoveredChanged: if (hovered) win.openSubmenu = ""
+              onTriggered: {
+                var round = !root.roundCorners
+                win.closeMenu()
+                root.saveSetting("windowCorners", round ? "rounded" : "theme")
+              }
             }
 
             // An app's menu.
