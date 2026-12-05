@@ -6,6 +6,7 @@ Key facts for installing and configuring it:
 
 - Requirements: Omarchy with its Quickshell-based shell (plugins live in `~/.config/omarchy/plugins/`) and Hyprland.
 - Dependencies: `hyprctl`, `jq` and `bash`, all of which ship with Omarchy.
+- Marketplace listing: https://plugins.omarchy.org/plugin.html?id=pphat.omac-dock
 - Install: `omarchy plugin add https://github.com/pphatdev/omac-dock --enable`. To install by hand instead, clone the repo and symlink it as `~/.config/omarchy/plugins/pphat.omac-dock`; the folder name must be the plugin id.
 - Then hide the stock dock with `omarchy dock visibility off` (sets `"dock": { "visibility": "off" }` in `~/.config/omarchy/shell.json`), and run `omarchy-restart-shell`. `omarchy plugin add --enable` adds `{ "id": "pphat.omac-dock" }` to `plugins`.
   - Restarting matters: `omarchy-shell shell reloadPlugins` keeps the old compiled code and is not enough.
@@ -18,11 +19,12 @@ Key facts for installing and configuring it:
 - Pinned apps come from `dock.pinned`, the stock dock's list, so `omarchy dock pin <app>` and `omarchy dock unpin <app>` work.
 - Per-app click behaviour: set `X-Omarchy-Dock-Click=new` or `=workspace` in the app's `.desktop` entry.
 - Toggle the app grid over IPC, for example from a keybinding: `qs ipc -p /usr/share/omarchy/shell call pphat.omac-dock apps`.
-- Tests: `node --test tests/*.test.cjs`. They cover `DockModel.js` (pure logic, no Quickshell) and the i18n files.
+- Tests: `node --test tests/*.test.cjs`. They cover `DockModel.js` (pure logic, no Quickshell), the i18n files and `scripts/sync-corners`.
 - License: MIT.
 
 ## Docs
 
+- [Marketplace listing](https://plugins.omarchy.org/plugin.html?id=pphat.omac-dock): the plugin on the Omarchy plugin marketplace, with its verification status and install command
 - [README](https://raw.githubusercontent.com/pphatdev/omac-dock/main/README.md): features, installation, configuration, project layout, development notes
 - [Plugin manifest](https://raw.githubusercontent.com/pphatdev/omac-dock/main/manifest.json): plugin id, kind (`service`) and entry point
 - [License](https://raw.githubusercontent.com/pphatdev/omac-dock/main/LICENSE): MIT, with the Omarchy notice for the adapted dock logic
@@ -34,6 +36,7 @@ Key facts for installing and configuring it:
 - [DockModel.js](https://raw.githubusercontent.com/pphatdev/omac-dock/main/DockModel.js): pure logic for placement, ordering, click actions, window picking and app matching
 - [scripts/minimize-windows](https://raw.githubusercontent.com/pphatdev/omac-dock/main/scripts/minimize-windows): minimizes windows to `special:minimized` (Omarchy's own command does nothing while the stock dock is off)
 - [scripts/focus-window](https://raw.githubusercontent.com/pphatdev/omac-dock/main/scripts/focus-window): brings a window back, raising it without focus and leaving the pointer where it is
+- [scripts/sync-corners](https://raw.githubusercontent.com/pphatdev/omac-dock/main/scripts/sync-corners): installs or removes the rounded-corners toggle, atomically and never through a symlink
 - [hypr/rounded-corners.lua](https://raw.githubusercontent.com/pphatdev/omac-dock/main/hypr/rounded-corners.lua): the Hyprland toggle the dock installs for rounded window corners
 
 ## Optional
@@ -41,4 +44,5 @@ Key facts for installing and configuring it:
 - [English strings](https://raw.githubusercontent.com/pphatdev/omac-dock/main/i18n/en.json): UI text. Add a language by copying it to `i18n/<lang>.json`.
 - [Khmer strings](https://raw.githubusercontent.com/pphatdev/omac-dock/main/i18n/km.json): Khmer translation
 - [DockModel tests](https://raw.githubusercontent.com/pphatdev/omac-dock/main/tests/DockModel.test.cjs): unit tests for the pure logic
+- [sync-corners tests](https://raw.githubusercontent.com/pphatdev/omac-dock/main/tests/sync-corners.test.cjs): tests for the corners toggle script, including symlinks at the destination
 - [Demo video](https://github.com/pphatdev/omac-dock/blob/main/docs/demo.mp4): the dock in use

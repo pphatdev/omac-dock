@@ -2,7 +2,7 @@
 
 A macOS-style dock for the [Omarchy](https://omarchy.org) shell: a frosted shelf along a screen edge whose icons swell under the pointer and push their neighbours apart, with a dot under every running app, its name beside the one hovered, and a bounce while an app starts.
 
-It runs as an Omarchy shell **service plugin** (`pphat.omac-dock`) and replaces the stock dock.
+It runs as an Omarchy shell **service plugin** (`pphat.omac-dock`) and replaces the stock dock. It is listed on the [Omarchy plugin marketplace](https://plugins.omarchy.org/plugin.html?id=pphat.omac-dock).
 
 [![Omac Dock demo: clicking an app to minimize and restore it, magnification, and moving the dock between screen edges](docs/demo.gif)](docs/demo.mp4)
 
@@ -32,7 +32,7 @@ It runs as an Omarchy shell **service plugin** (`pphat.omac-dock`) and replaces 
 
 ## Installation
 
-Add and enable the plugin:
+Add and enable the plugin, as its [marketplace listing](https://plugins.omarchy.org/plugin.html?id=pphat.omac-dock) shows:
 
 ```sh
 omarchy plugin add https://github.com/pphatdev/omac-dock --enable
