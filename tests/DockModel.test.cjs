@@ -1,0 +1,85 @@
+// Run with: node --test tests/*.test.cjs
+const test = require("node:test")
+const assert = require("node:assert/strict")
+const DockModel = require("../DockModel.js")
+
+test("edgesFor leaves out the bar's edge", () => {
+  assert.deepEqual(DockModel.edgesFor("top"), ["bottom", "left", "right"])
+  assert.deepEqual(DockModel.edgesFor(""), ["top", "bottom", "left", "right"])
+})
+
+test("usablePosition defaults to bottom and moves off the bar's edge", () => {
+  assert.equal(DockModel.usablePosition(undefined, "top"), "bottom")
+  assert.equal(DockModel.usablePosition("left", "top"), "left")
+  assert.equal(DockModel.usablePosition("top", "top"), "bottom")
+  assert.equal(DockModel.usablePosition("bottom", "bottom"), "top")
+  assert.equal(DockModel.usablePosition("right", "right"), "left")
+  assert.equal(DockModel.usablePosition("nonsense", ""), "bottom")
+})
+
+test("placeX/placeY put a box against each edge", () => {
+  // A 40-deep box, 10 in from the edge, 100 along, in a 1000x500 container.
+  const at = (position) => [
+    DockModel.placeX(position, 100, 10, 40, 1000),
+    DockModel.placeY(position, 100, 10, 40, 500)
+  ]
+  assert.deepEqual(at("bottom"), [100, 450])
+  assert.deepEqual(at("top"), [100, 10])
+  assert.deepEqual(at("left"), [10, 100])
+  assert.deepEqual(at("right"), [950, 100])
+  // Negative across reaches past the edge side (the running dot).
+  assert.equal(DockModel.placeY("bottom", 0, -6, 4, 50), 52)
+})
+
+test("pluginEntry finds this plugin's settings and nothing else", () => {
+  const config = { dock: { visibility: "off" }, plugins: [{ id: "other" }, { id: "pphat.omac-dock", position: "left" }] }
+  assert.deepEqual(DockModel.pluginEntry(config, "pphat.omac-dock"), { id: "pphat.omac-dock", position: "left" })
+  assert.deepEqual(DockModel.pluginEntry(config, "missing"), {})
+  assert.deepEqual(DockModel.pluginEntry({}, "pphat.omac-dock"), {})
+  assert.deepEqual(DockModel.pluginEntry(null, "pphat.omac-dock"), {})
+})
+
+test("normalizeVisibility keeps this dock auto-hiding by default", () => {
+  assert.equal(DockModel.normalizeVisibility(undefined, true), "hidden")
+  assert.equal(DockModel.normalizeVisibility("always", true), "always")
+  assert.equal(DockModel.normalizeVisibility("first-app", true), "first-app")
+})
+
+test("gridApps sorts by name, drops hidden and duplicate entries, and filters on every word", () => {
+  const entries = [
+    { id: "zed", name: "Zed", genericName: "Text Editor" },
+    { id: "alacritty", name: "Alacritty", keywords: ["terminal", "shell"] },
+    { id: "hidden", name: "Hidden", noDisplay: true },
+    { id: "zed", name: "Zed again" },
+    { id: "brave", name: "brave", genericName: "Web Browser" },
+    null
+  ]
+  assert.deepEqual(DockModel.gridApps(entries, "").map((e) => e.id), ["alacritty", "brave", "zed"])
+  assert.deepEqual(DockModel.gridApps(entries, "TERM").map((e) => e.id), ["alacritty"])
+  assert.deepEqual(DockModel.gridApps(entries, "web browser").map((e) => e.id), ["brave"])
+  assert.deepEqual(DockModel.gridApps(entries, "web editor").map((e) => e.id), [])
+  assert.deepEqual(DockModel.gridApps(entries, "hidden"), [])
+})
+
+test("nearestEdge skips the bar's edge", () => {
+  assert.equal(DockModel.nearestEdge(500, 5, 1000, 800, ""), "top")
+  assert.equal(DockModel.nearestEdge(500, 5, 1000, 800, "top"), "left")
+  assert.equal(DockModel.nearestEdge(990, 400, 1000, 800, "top"), "right")
+})
+
+test("pinsAfterMove reorders pins and pins a dropped running app", () => {
+  // Dock shows pins a, b, c then running d; pin x is not installed.
+  const shown = ["a", "b", "c", "d"]
+  const pins = ["a", "b", "c", "x"]
+  assert.deepEqual(DockModel.pinsAfterMove(shown, pins, "c", 0), ["c", "a", "b", "x"])
+  assert.deepEqual(DockModel.pinsAfterMove(shown, pins, "a", 2), ["b", "c", "a", "x"])
+  assert.deepEqual(DockModel.pinsAfterMove(shown, pins, "d", 1), ["a", "d", "b", "c", "x"])
+})
+
+test("shiftedIndex makes room between where a drag started and where it is", () => {
+  // Dragging 1 to 3: 2 and 3 step back.
+  assert.deepEqual([0, 1, 2, 3, 4].map((i) => DockModel.shiftedIndex(i, 1, 3)), [0, 1, 1, 2, 4])
+  // Dragging 3 to 1: 1 and 2 step forward.
+  assert.deepEqual([0, 1, 2, 3, 4].map((i) => DockModel.shiftedIndex(i, 3, 1)), [0, 2, 3, 3, 4])
+  assert.equal(DockModel.shiftedIndex(2, -1, -1), 2)
+})
