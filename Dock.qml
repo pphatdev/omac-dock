@@ -86,6 +86,9 @@ Item {
   // Hidden until the pointer reaches the edge unless set otherwise, as this
   // dock always was.
   readonly property string visibility: DockModel.normalizeVisibility(settings.visibility, true)
+  // Windows get rounded corners to match the shelf, unless set back to the
+  // theme's own.
+  readonly property bool roundCorners: settings.windowCorners !== "theme"
 
   function saveSetting(key, value) {
     var entry = { id: root.pluginId }
@@ -249,7 +252,37 @@ Item {
   }
 
   onItemsChanged: Qt.callLater(root.syncModel)
-  Component.onCompleted: syncModel()
+  Component.onCompleted: {
+    syncModel()
+    syncCorners(roundCorners)
+  }
+
+  // ── Window corners ──────────────────────────────────────────────────────
+  // Hyprland loads every toggle in Omarchy's toggles folder, so the dock puts
+  // a copy of its rounding there while it runs. A copy, as the folder skips
+  // links. Hyprland is reloaded only when the toggle changes: a shell restart
+  // that finds it in place costs nothing.
+  readonly property string cornersSource: String(Qt.resolvedUrl("hypr/rounded-corners.lua")).replace(/^file:\/\//, "")
+  readonly property string cornersToggle: "\"${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/toggles/hypr/omac-dock-corners.lua\""
+  readonly property string reloadHyprland: "OMARCHY_RELOAD_SKIP_REPLACED=1 omarchy-restart-hyprctl"
+
+  function syncCorners(on) {
+    var target = root.cornersToggle
+    if (on) {
+      var source = Util.shellQuote(root.cornersSource)
+      Util.execDetached("cmp -s " + source + " " + target + " || { mkdir -p \"$(dirname " + target + ")\" && cp " + source + " " + target + " && " + root.reloadHyprland + "; }")
+    } else {
+      Util.execDetached("[ -f " + target + " ] && rm -f " + target + " && " + root.reloadHyprland)
+    }
+  }
+
+  onRoundCornersChanged: syncCorners(roundCorners)
+
+  // The dock also goes away when the shell restarts, which should leave the
+  // corners alone; only a plugin taken out of shell.json takes them back.
+  Component.onDestruction: {
+    if (DockModel.pluginEntry(root.parseJson(userFile.text()), root.pluginId).id !== root.pluginId) syncCorners(false)
+  }
 
   // Unscaled slot lengths along the dock, so magnification is reckoned from
   // where icons rest rather than from where they have been pushed (which
@@ -1115,7 +1148,7 @@ Item {
 
           visible: win.menuOpen && win.out
           width: Math.max(Style.space(140), positionRow.contentWidth, layoutRow.contentWidth, visibilityRow.contentWidth,
-            newRow.contentWidth, pinRow.contentWidth, quitRow.contentWidth) + Style.spacing.sm * 2
+            cornersRow.contentWidth, newRow.contentWidth, pinRow.contentWidth, quitRow.contentWidth) + Style.spacing.sm * 2
           height: menuColumn.implicitHeight + Style.spacing.sm * 2
           x: Math.round(win.px(along, across, acrossSize, body.width))
           y: Math.round(win.py(along, across, acrossSize, body.height))
@@ -1198,6 +1231,19 @@ Item {
             PopupMenuRow {
               id: quitRow
               visible: menu.running
+            PopupMenuRow {
+              id: cornersRow
+              visible: win.settingsMenu
+              text: strings.t("menu.roundCorners")
+              checked: root.roundCorners
+              onHoveredChanged: if (hovered) win.openSubmenu = ""
+              onTriggered: {
+                var round = !root.roundCorners
+                win.closeMenu()
+                root.saveSetting("windowCorners", round ? "rounded" : "theme")
+              }
+            }
+
               text: strings.t("menu.quit")
               onTriggered: {
                 var key = win.menuKey
