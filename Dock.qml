@@ -86,9 +86,10 @@ Item {
   // Hidden until the pointer reaches the edge unless set otherwise, as this
   // dock always was.
   readonly property string visibility: DockModel.normalizeVisibility(settings.visibility, true)
-  // Windows get rounded corners to match the shelf, unless set back to the
-  // theme's own.
-  readonly property bool roundCorners: settings.windowCorners !== "theme"
+  // Windows keep the theme's corners unless rounded corners to match the
+  // shelf are asked for: rounding writes a Hyprland toggle, which the dock
+  // does only with the user's say-so.
+  readonly property bool roundCorners: settings.windowCorners === "rounded"
 
   function saveSetting(key, value) {
     var entry = { id: root.pluginId }
