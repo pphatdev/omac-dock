@@ -1,0 +1,27 @@
+{
+  "dock.apps": "កម្មវិធី",
+  "menu.newWindow": "បង្អួចថ្មី",
+  "menu.keepInDock": "រក្សាទុកក្នុង Dock",
+  "menu.removeFromDock": "ដកចេញពី Dock",
+  "menu.quit": "បិទ",
+  "menu.position": "ទីតាំង",
+  "menu.layout": "ប្លង់",
+  "menu.visibility": "ការបង្ហាញ",
+  "position.top": "ខាងលើ",
+  "position.bottom": "ខាងក្រោម",
+  "position.left": "ខាងឆ្វេង",
+  "position.right": "ខាងស្ដាំ",
+  "layout.tiling": "តម្រៀបជាក្រឡា",
+  "layout.floating": "អណ្ដែត",
+  "layout.scrolling": "រំកិល",
+  "visibility.always": "បង្ហាញជានិច្ច",
+  "visibility.firstApp": "លាក់ពេលមានកម្មវិធីបើក",
+  "visibility.hidden": "លាក់ជានិច្ច",
+  "apps.search": "ស្វែងរកកម្មវិធី…",
+  "apps.noMatch": "គ្មានកម្មវិធីត្រូវនឹង “%1” ទេ",
+  "apps.open": "បើក",
+  "apps.count": {
+    "other": "%1 កម្មវិធី"
+  },
+  "apps.hint": "Enter ដើម្បីបើក  ·  ចុចកណ្ដុរស្ដាំ ដើម្បីរក្សាទុកក្នុង Dock  ·  Esc ដើម្បីបិទ"
+}
