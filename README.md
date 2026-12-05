@@ -13,7 +13,8 @@ It runs as an Omarchy shell **service plugin** (`pphat.omac-dock`) and replaces 
 - **Magnification** — the icon under the pointer grows and its neighbours swell and make room.
 - **Running indicators** — a dot under every app with an open window; pinned apps keep their slot whether or not they run.
 - **Launch bounce** — an icon bounces while its app starts.
-- **Click to toggle** — as macOS's dock with minimize-on-click: clicking the app in front minimizes its windows on this workspace to the dock, and clicking it again brings them all back. Clicking any other app brings forward its window on the current workspace first, then a minimized one, then one elsewhere; clicking again cycles through them. Middle-click always opens a new window.
+- **Click to toggle** — as macOS's dock with minimize-on-click: clicking the app in front minimizes its windows on this workspace to the dock, and clicking it again brings them all back. Clicking any other app brings forward its window on the current workspace first, then a minimized one, then one elsewhere; clicking again cycles through them. Middle-click always opens a new window. Windows brought back to the current workspace come to the front without taking focus, which follows the mouse onto them as usual, and the pointer stays on the dock.
+- **Minimize animation** — like macOS's scale effect, a window hidden from the dock shrinks into its icon and grows back out of it when restored. Off when Omarchy's reduced motion is on.
 - **Minimize support** — windows minimized to `special:minimized` stay in the dock and come back to the current workspace on click.
 - **Drag to reorder** — drag an app along the dock and the icons it passes step aside; dropping saves the new order to `dock.pinned`. A running app dropped among the pinned ones is pinned there. Separators and the apps button stay put.
 - **App grid** — the apps button at the end opens a searchable grid of every app on a frosted card that matches the dock: type to filter, arrows to move, Enter to launch, Esc to close, right-click to keep an app in the dock or take it out. Apps already in the dock carry an accent dot.
@@ -103,6 +104,7 @@ Sizing (icon size, magnification strength and reach, gaps) is tuned at the top o
 | `i18n/`                 | UI strings: `en.json` and `km.json` (Khmer)                             |
 | `hypr/rounded-corners.lua` | Hyprland toggle for rounded window corners                           |
 | `scripts/minimize-windows` | Minimizes windows to the dock (Omarchy's own command is a no-op while the stock dock is off) |
+| `scripts/focus-window`     | Brings a window forward from the dock, raising it without focus and leaving the pointer where it is |
 | `tests/`                | Unit tests for `DockModel.js`                                           |
 | `docs/`                 | Demo video and its GIF preview                                          |
 

@@ -348,12 +348,13 @@ function pickWindow(windows, workspaceId) {
 
 
 // What a click on an app does, as macOS's dock with minimize-on-click: an app
-// in front (one of its windows on this workspace is focused) hides, every one
+// in front (one of its windows on this workspace is focused, or was just
+// raised by the dock and not yet focused) hides, every one
 // of its windows here minimized to the dock; an app with nothing here but
 // minimized windows comes back whole. Anything else is left to
 // pickClickWindow. Gives { action: "hide" | "restore" | "pick", windows }
 // with windows the indices acted on. Windows are
-// { workspaceId, minimized, activated }.
+// { workspaceId, minimized, activated, raised }.
 function clickAction(windows, workspaceId) {
   var list = windows || []
   var here = []
@@ -364,12 +365,32 @@ function clickAction(windows, workspaceId) {
       minimized.push(i)
     } else if (list[i].workspaceId === workspaceId) {
       here.push(i)
-      if (list[i].activated) focused = true
+      if (list[i].activated || list[i].raised) focused = true
     }
   }
   if (focused) return { action: "hide", windows: here }
   if (here.length === 0 && minimized.length > 0) return { action: "restore", windows: minimized }
   return { action: "pick", windows: [] }
+}
+
+// A width x height box scaled to fit inside box, keeping its proportions,
+// centred in it: where a window lands in its dock icon as it minimizes.
+function fitRect(width, height, box) {
+  if (!(width > 0) || !(height > 0) || !box) return box
+  var scale = Math.min(box.width / width, box.height / height)
+  var w = width * scale
+  var h = height * scale
+  return { x: box.x + (box.width - w) / 2, y: box.y + (box.height - h) / 2, width: w, height: h }
+}
+
+// The rectangle t of the way from one to another, t from 0 to 1.
+function lerpRect(from, to, t) {
+  return {
+    x: from.x + (to.x - from.x) * t,
+    y: from.y + (to.y - from.y) * t,
+    width: from.width + (to.width - from.width) * t,
+    height: from.height + (to.height - from.height) * t
+  }
 }
 
 // The window a click on the app brings forward, or -1 to launch it instead.
@@ -419,6 +440,8 @@ if (typeof module !== "undefined") {
     pinsAfterMove: pinsAfterMove,
     shiftedIndex: shiftedIndex,
     clickAction: clickAction,
+    fitRect: fitRect,
+    lerpRect: lerpRect,
     pickWindow: pickWindow,
     pickClickWindow: pickClickWindow
   }

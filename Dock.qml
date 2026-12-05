@@ -196,7 +196,8 @@ Item {
         minimized: minimized,
         activated: toplevel.activated,
         address: toplevels[i].address,
-        toplevel: toplevel
+        toplevel: toplevel,
+        hypr: toplevels[i]
       })
     }
     return DockModel.buildItems(pins, windows)
@@ -410,33 +411,55 @@ Item {
   }
 
   // Hides windows to the dock, as Super+M would with the stock dock on.
-  function minimize(windows, workspaceId) {
+  // still: without Hyprland's own animation, as the dock draws the windows
+  // flying into its icon.
+  function minimize(windows, workspaceId, still) {
     var addresses = windows.map(root.hyprAddress).filter(function(address) { return address !== "" })
     if (addresses.length === 0 || !(workspaceId >= 1)) return
-    Util.execArgv(["bash", root.minimizeScript, String(workspaceId)].concat(addresses))
+    Util.execArgv(["bash", root.minimizeScript].concat(still ? ["--no-anim"] : [], [String(workspaceId)], addresses))
   }
 
   readonly property string minimizeScript: String(Qt.resolvedUrl("scripts/minimize-windows")).replace(/^file:\/\//, "")
 
-  function bringForward(window) {
-    var address = String(window.address || "").trim()
-    if (address && address.indexOf("0x") !== 0) address = "0x" + address
-    if (!/^0x[0-9a-f]+$/i.test(address)) {
+  // still: a hidden window comes back without Hyprland's own animation, as
+  // the dock has drawn it growing out of its icon.
+  // A window that comes to this workspace, or is already on it, is only
+  // raised: it takes focus when the pointer moves onto it. One elsewhere is
+  // focused, which is what takes Hyprland to its workspace.
+  function bringForward(window, still) {
+    var address = root.hyprAddress(window)
+    if (!address) {
       window.toplevel.activate()
       return
     }
-    var target = "window = \"address:" + address + "\""
-    if (window.minimized) {
-      var monitor = Hyprland.focusedMonitor
-      var workspace = monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : -1
-      if (!(workspace >= 1)) return
-      Hyprland.dispatch("hl.dsp.window.move({ workspace = \"" + workspace + "\", " + target + " })")
+    var monitor = Hyprland.focusedMonitor
+    var workspace = monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : -1
+    if (window.minimized && !(workspace >= 1)) return
+    var raise = window.minimized || window.workspaceId === workspace
+    var args = ["bash", root.focusScript].concat(still ? ["--no-anim"] : [], raise ? ["--raise"] : [], [address])
+    if (window.minimized) args.push(String(workspace))
+    if (raise) {
+      var raised = Object.assign({}, root.raised)
+      raised[address] = true
+      root.raised = raised
     }
-    Hyprland.dispatch("hl.dsp.focus({ " + target + " })")
-    Hyprland.dispatch("hl.dsp.window.alter_zorder({ mode = \"top\", " + target + " })")
+    Util.execArgv(args)
   }
 
-  function activate(key) {
+  // Windows the dock raised without focusing, by address. They count as in
+  // front, so a second click hides them again, until focus moves anywhere.
+  property var raised: ({})
+
+  Connections {
+    target: Hyprland
+    function onActiveToplevelChanged() { root.raised = ({}) }
+  }
+
+  readonly property string focusScript: String(Qt.resolvedUrl("scripts/focus-window")).replace(/^file:\/\//, "")
+
+  // icon: where the app's icon was clicked, from the dock's iconBox, for
+  // its windows to fly into and out of.
+  function activate(key, icon) {
     var item = root.byKey[key]
     if (!item || item.windows.length === 0) {
       root.launch(key)
@@ -446,13 +469,23 @@ Item {
     var workspaceId = monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : -1
     // As macOS's dock with minimize-on-click: the app in front hides, and a
     // hidden app comes back with every window it hid.
-    var click = DockModel.clickAction(item.windows, workspaceId)
+    var click = DockModel.clickAction(item.windows.map(function(window) {
+      return { workspaceId: window.workspaceId, minimized: window.minimized, activated: window.activated,
+        raised: !!root.raised[root.hyprAddress(window)] }
+    }), workspaceId)
+    var windows = click.windows.map(function(index) { return item.windows[index] })
     if (click.action === "hide") {
-      root.minimize(click.windows.map(function(index) { return item.windows[index] }), workspaceId)
+      // Hidden once each window is captured, so the picture takes its place.
+      var flying = root.fly(key, windows, icon, true,
+        function() { root.minimize(windows, workspaceId, true) }, null)
+      if (!flying) root.minimize(windows, workspaceId)
       return
     }
     if (click.action === "restore") {
-      for (var i = 0; i < click.windows.length; i++) root.bringForward(item.windows[click.windows[i]])
+      // Each window comes back as its picture lands where it was.
+      var growing = root.fly(key, windows, icon, false, null,
+        function(window) { root.bringForward(window, true) })
+      if (!growing) for (var i = 0; i < windows.length; i++) root.bringForward(windows[i])
       return
     }
     // X-Omarchy-Dock-Click in the app's entry can ask for a fresh window, or
@@ -463,6 +496,218 @@ Item {
     else root.bringForward(item.windows[index])
   }
 
+
+  // ── Minimize / restore flights ──────────────────────────────────────────
+  // As macOS's scale effect: a window hidden from the dock shrinks into its
+  // icon, and comes back growing out of it. A still picture of the window
+  // flies on an overlay while Hyprland hides or shows the window itself.
+
+  // Where hidden windows were, by address, for them to grow back into.
+  property var hiddenRects: ({})
+
+  // A window's rectangle on a screen, from Hyprland's last report of it.
+  function windowRect(window, screen) {
+    var ipc = window.hypr ? window.hypr.lastIpcObject : null
+    if (!ipc || !ipc.at || !ipc.size || !(ipc.size[0] > 0) || !(ipc.size[1] > 0)) return null
+    return { x: ipc.at[0] - screen.x, y: ipc.at[1] - screen.y, width: ipc.size[0], height: ipc.size[1] }
+  }
+
+  function stageFor(screen) {
+    var stages = flightStages.instances
+    for (var i = 0; i < stages.length; i++) if (stages[i].screen === screen) return stages[i]
+    return null
+  }
+
+  // Flies windows between their places and the icon. whenReady runs once
+  // every picture is up, whenLanded(window) as each one lands. False when
+  // nothing flies, and the caller acts at once instead.
+  function fly(key, windows, icon, hiding, whenReady, whenLanded) {
+    if (!icon || Style.reduceMotion) return false
+    var stage = root.stageFor(icon.screen)
+    if (!stage) return false
+    var flights = []
+    for (var i = 0; i < windows.length; i++) {
+      var window = windows[i]
+      var address = root.hyprAddress(window)
+      var rect = hiding ? root.windowRect(window, icon.screen)
+        : root.hiddenRects[address] || root.restingRect(window, icon.screen)
+      if (!rect) continue
+      if (hiding && address) root.hiddenRects[address] = rect
+      var small = DockModel.fitRect(rect.width, rect.height, icon.rect)
+      flights.push({ window: window, from: hiding ? rect : small, to: hiding ? small : rect })
+    }
+    if (flights.length === 0) return false
+    var waiting = flights.length
+    flights.forEach(function(flight) {
+      stage.launch({
+        source: flight.window.toplevel,
+        iconSource: root.iconFor(key),
+        hiding: hiding,
+        from: flight.from,
+        to: flight.to
+      }, function() {
+        waiting--
+        if (waiting === 0 && whenReady) whenReady()
+      }, function() {
+        if (whenLanded) whenLanded(flight.window)
+      })
+    })
+    // A window the picture could not be had for goes with the rest.
+    if (!hiding && whenLanded) {
+      var flown = flights.map(function(flight) { return flight.window })
+      windows.forEach(function(window) { if (flown.indexOf(window) < 0) whenLanded(window) })
+    }
+    return true
+  }
+
+  // Where a hidden window the dock did not hide comes back to: its size on
+  // the hidden workspace, centred on the screen.
+  function restingRect(window, screen) {
+    var rect = root.windowRect(window, screen)
+    if (!rect) return null
+    var width = Math.min(rect.width, screen.width * 0.9)
+    var height = Math.min(rect.height, screen.height * 0.9)
+    return { x: (screen.width - width) / 2, y: (screen.height - height) / 2, width: width, height: height }
+  }
+
+  Variants {
+    id: flightStages
+    model: Quickshell.screens
+
+    PanelWindow {
+      id: stage
+
+      required property var modelData
+      screen: modelData
+
+      property int flights: 0
+      // Shown once at start, so the first flight does not wait for the
+      // window to be made.
+      property bool warming: true
+
+      visible: flights > 0 || warming
+      color: "transparent"
+      anchors { top: true; bottom: true; left: true; right: true }
+      exclusionMode: ExclusionMode.Ignore
+      WlrLayershell.namespace: "pphat-omac-dock-flight"
+      // Above every window but under the dock, which sits on the overlay
+      // layer: a window flies into its icon, not over it, and the overlay
+      // coming and going never stacks over the dock or the bar.
+      WlrLayershell.layer: WlrLayer.Top
+      WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+      mask: Region {}
+
+      Timer {
+        running: stage.warming && stage.backingWindowVisible
+        interval: 100
+        onTriggered: stage.warming = false
+      }
+
+      function launch(props, onReady, onLanded) {
+        props.stage = stage
+        var flier = flierComponent.createObject(stageArea, props)
+        if (!flier) {
+          onReady()
+          onLanded()
+          return
+        }
+        stage.flights++
+        flier.ready.connect(onReady)
+        flier.landed.connect(onLanded)
+        flier.finished.connect(function() { stage.flights-- })
+      }
+
+      Item { id: stageArea; anchors.fill: parent }
+    }
+  }
+
+  Component {
+    id: flierComponent
+
+    Item {
+      id: flier
+
+      property var stage: null
+      property var source: null
+      property string iconSource: ""
+      property bool hiding: true
+      property var from: ({ x: 0, y: 0, width: 1, height: 1 })
+      property var to: ({ x: 0, y: 0, width: 1, height: 1 })
+      property real t: 0
+      property bool started: false
+      property bool settled: false
+
+      signal ready()
+      signal landed()
+      signal finished()
+
+      readonly property var at: DockModel.lerpRect(from, to, t)
+      x: at.x
+      y: at.y
+      width: at.width
+      height: at.height
+      // Unseen until the picture is up, then fading a little as it shrinks.
+      opacity: !started ? 0 : hiding ? 1 - 0.35 * t : 0.65 + 0.35 * t
+
+      ScreencopyView {
+        id: shot
+        anchors.fill: parent
+        captureSource: flier.source
+        live: false
+        paintCursor: false
+        visible: hasContent
+        onHasContentChanged: flier.tryBegin()
+      }
+
+      // Without a picture of the window, its app's icon flies instead.
+      Image {
+        anchors.fill: parent
+        visible: !shot.hasContent
+        source: flier.iconSource
+        sourceSize: Qt.size(256, 256)
+        fillMode: Image.PreserveAspectFit
+        smooth: true
+        mipmap: true
+      }
+
+      // The window waits for the overlay to be on screen before going, or
+      // for a while at most.
+      readonly property bool shown: !stage || stage.backingWindowVisible
+      Timer { interval: 32; running: flier.shown; onTriggered: { flier.settled = true; flier.tryBegin() } }
+      Timer { interval: 400; running: true; onTriggered: flier.begin() }
+
+      function tryBegin() { if (settled && shot.hasContent) begin() }
+
+      function begin() {
+        if (started) return
+        started = true
+        ready()
+        flight.start()
+      }
+
+      SequentialAnimation {
+        id: flight
+        NumberAnimation {
+          target: flier
+          property: "t"
+          from: 0
+          to: 1
+          duration: Style.duration(flier.hiding ? 420 : 360)
+          easing.type: flier.hiding ? Easing.InOutCubic : Easing.OutCubic
+        }
+        ScriptAction { script: flier.landed() }
+        // Over the window shown again, until Hyprland has drawn it.
+        PauseAnimation { duration: flier.hiding ? 0 : 60 }
+        NumberAnimation { target: flier; property: "opacity"; to: 0; duration: Style.duration(flier.hiding ? 80 : 140) }
+        ScriptAction {
+          script: {
+            flier.finished()
+            flier.destroy()
+          }
+        }
+      }
+    }
+  }
 
   // ── All apps ────────────────────────────────────────────────────────────
   // Loaded by URL: the shell's qs: scheme does not resolve a plugin's sibling
@@ -574,7 +819,9 @@ Item {
       color: "transparent"
       exclusionMode: ExclusionMode.Ignore
       WlrLayershell.namespace: "pphat-omac-dock"
-      WlrLayershell.layer: WlrLayer.Top
+      // Over the flights' overlay, which is on the top layer, so windows
+      // fly under the shelf into their icons.
+      WlrLayershell.layer: WlrLayer.Overlay
 
       mask: Region {
         item: hitArea
@@ -705,6 +952,17 @@ Item {
           win.position === "bottom" ? win.screen.height - win.height : 0)
       }
 
+      // An icon's square on its screen, for windows to fly into and out of.
+      function iconBox(item) {
+        var centre = item.mapToItem(null, item.width / 2, item.height / 2)
+        var at = win.origin()
+        var size = item.width
+        return {
+          screen: win.screen,
+          rect: { x: at.x + centre.x - size / 2, y: at.y + centre.y - size / 2, width: size, height: size }
+        }
+      }
+
       // The edge nearest the pointer (given in window coordinates), shown by
       // the outline that previews the move.
       function trackMove(point) {
@@ -738,7 +996,12 @@ Item {
         }
       }
       onPointerInsideChanged: {
-        if (pointerInside) { win.revealed = true; hideTimer.stop() }
+        if (pointerInside) {
+          win.revealed = true
+          hideTimer.stop()
+          // Fresh window places, for a click to fly them from.
+          Hyprland.refreshToplevels()
+        }
         else hideTimer.restart()
       }
 
@@ -1151,7 +1414,7 @@ Item {
                   win.closeMenu()
                   if (slot.isApps) root.openApps()
                   else if (event.button === Qt.MiddleButton) root.launch(slot.key)
-                  else root.activate(slot.key)
+                  else root.activate(slot.key, win.iconBox(icon))
                 }
               }
             }

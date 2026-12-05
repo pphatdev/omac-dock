@@ -1,0 +1,53 @@
+#!/bin/bash
+
+# Brings a window forward from the dock: a minimized one first comes back to
+# the given workspace. The pointer stays where it is, as with macOS's dock,
+# instead of jumping to the window Hyprland focuses.
+#
+# Usage: focus-window [--no-anim] [--raise] <window-address> [workspace-id]
+#
+# --no-anim shows the window without Hyprland's own animation, for when the
+# dock draws it growing out of its icon instead.
+# --raise brings the window to the front without focusing it: focus follows
+# the mouse onto it when the pointer gets there.
+
+set -euo pipefail
+
+no_anim=false
+raise=false
+while [[ ${1:-} == --* ]]; do
+  case $1 in
+    --no-anim) no_anim=true ;;
+    --raise) raise=true ;;
+    *) exit 1 ;;
+  esac
+  shift
+done
+
+address=${1:-}
+workspace=${2:-}
+[[ $address =~ ^0x[0-9a-fA-F]+$ ]] || exit 1
+[[ -z $workspace || $workspace =~ ^[0-9]+$ ]] || exit 1
+
+target="window = \"address:$address\""
+pointer=$(hyprctl cursorpos)
+
+if [[ -n $workspace ]]; then
+  $no_anim && hyprctl dispatch "hl.dsp.window.set_prop({ prop = \"no_anim\", value = \"1\", $target })" >/dev/null
+  hyprctl dispatch "hl.dsp.window.move({ workspace = \"$workspace\", follow = false, $target })" >/dev/null
+fi
+$raise || hyprctl dispatch "hl.dsp.focus({ $target })" >/dev/null
+hyprctl dispatch "hl.dsp.window.alter_zorder({ mode = \"top\", $target })" >/dev/null
+
+if [[ $pointer =~ ^(-?[0-9]+),\ (-?[0-9]+)$ ]]; then
+  hyprctl dispatch "hl.dsp.cursor.move({ x = ${BASH_REMATCH[1]}, y = ${BASH_REMATCH[2]} })" >/dev/null
+fi
+
+# The window animates again once it is in place.
+if $no_anim && [[ -n $workspace ]]; then
+  (
+    sleep 0.6
+    hyprctl dispatch "hl.dsp.window.set_prop({ prop = \"no_anim\", value = \"unset\", $target })" >/dev/null
+  ) </dev/null >/dev/null 2>&1 &
+  disown
+fi
