@@ -1,0 +1,28 @@
+{
+  "dock.apps": "Apps",
+  "menu.newWindow": "New Window",
+  "menu.keepInDock": "Keep in Dock",
+  "menu.removeFromDock": "Remove from Dock",
+  "menu.quit": "Quit",
+  "menu.position": "Position",
+  "menu.layout": "Layout",
+  "menu.visibility": "Visibility",
+  "position.top": "Top",
+  "position.bottom": "Bottom",
+  "position.left": "Left",
+  "position.right": "Right",
+  "layout.tiling": "Tiling",
+  "layout.floating": "Floating",
+  "layout.scrolling": "Scrolling",
+  "visibility.always": "Always on",
+  "visibility.firstApp": "First app hides",
+  "visibility.hidden": "Always hidden",
+  "apps.search": "Search apps…",
+  "apps.noMatch": "No apps match “%1”",
+  "apps.open": "Open",
+  "apps.count": {
+    "one": "%1 app",
+    "other": "%1 apps"
+  },
+  "apps.hint": "Enter to open  ·  Right-click to keep in Dock  ·  Esc to close"
+}
