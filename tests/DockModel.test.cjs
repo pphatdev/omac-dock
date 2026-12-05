@@ -96,3 +96,28 @@ test("clickAction hides an app in front and brings a hidden one back", () => {
   assert.equal(DockModel.clickAction([w(2, { activated: true })], 1).action, "pick")
   assert.equal(DockModel.clickAction([], 1).action, "pick")
 })
+
+test("fitRect keeps a window's proportions inside its dock icon", () => {
+  const icon = { x: 100, y: 900, width: 48, height: 48 }
+  // A wide window fills the icon's width and sits centred in its height.
+  assert.deepEqual(DockModel.fitRect(1600, 800, icon), { x: 100, y: 912, width: 48, height: 24 })
+  // A tall one fills its height.
+  assert.deepEqual(DockModel.fitRect(400, 800, icon), { x: 112, y: 900, width: 24, height: 48 })
+  // Nothing to scale: the icon itself.
+  assert.equal(DockModel.fitRect(0, 0, icon), icon)
+})
+
+test("lerpRect moves and resizes between two rectangles", () => {
+  const from = { x: 0, y: 0, width: 100, height: 50 }
+  const to = { x: 100, y: 200, width: 10, height: 10 }
+  assert.deepEqual(DockModel.lerpRect(from, to, 0), from)
+  assert.deepEqual(DockModel.lerpRect(from, to, 1), to)
+  assert.deepEqual(DockModel.lerpRect(from, to, 0.5), { x: 50, y: 100, width: 55, height: 30 })
+})
+
+test("clickAction hides an app the dock just raised, before it has focus", () => {
+  const windows = [{ workspaceId: 1, minimized: false, activated: false, raised: true }]
+  assert.deepEqual(DockModel.clickAction(windows, 1), { action: "hide", windows: [0] })
+  windows[0].raised = false
+  assert.equal(DockModel.clickAction(windows, 1).action, "pick")
+})

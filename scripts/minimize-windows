@@ -5,15 +5,29 @@
 # dock brings windows back from. That command does nothing while the stock
 # dock is off, which is how this dock is run, so the dock does it itself.
 #
-# Usage: minimize-windows <workspace-id> <window-address>...
+# The pointer stays where it is, as with macOS's dock, instead of jumping to
+# the window Hyprland focuses next.
+#
+# Usage: minimize-windows [--no-anim] <workspace-id> <window-address>...
+#
+# --no-anim hides the windows without Hyprland's own animation, for when the
+# dock draws them flying into its icon instead.
 
 set -euo pipefail
+
+no_anim=false
+if [[ ${1:-} == --no-anim ]]; then
+  no_anim=true
+  shift
+fi
 
 workspace=${1:-}
 shift || true
 [[ $workspace =~ ^[0-9]+$ ]] || exit 1
 
+pointer=$(hyprctl cursorpos)
 clients=$(hyprctl clients -j)
+moved=()
 
 for address in "$@"; do
   [[ $address =~ ^0x[0-9a-fA-F]+$ ]] || continue
@@ -22,9 +36,26 @@ for address in "$@"; do
     hyprctl dispatch "hl.dsp.window.tag({ tag = \"-$tag\", window = \"address:$address\" })" >/dev/null
   done < <(jq -r --arg address "$address" '.[] | select(.address == $address) | (.tags // [])[]' <<<"$clients")
   hyprctl dispatch "hl.dsp.window.tag({ tag = \"+omarchy-minimized-from-$workspace\", window = \"address:$address\" })" >/dev/null
+  $no_anim && hyprctl dispatch "hl.dsp.window.set_prop({ prop = \"no_anim\", value = \"1\", window = \"address:$address\" })" >/dev/null
+  moved+=("$address")
   hyprctl dispatch "hl.dsp.window.move({ workspace = \"special:minimized\", follow = false, window = \"address:$address\" })" >/dev/null
 done
 
 # Focus would otherwise stay with a minimized window, and the next window
 # opened would join it on the hidden workspace.
 hyprctl dispatch "hl.dsp.focus({ workspace = \"$workspace\" })" >/dev/null
+
+if [[ $pointer =~ ^(-?[0-9]+),\ (-?[0-9]+)$ ]]; then
+  hyprctl dispatch "hl.dsp.cursor.move({ x = ${BASH_REMATCH[1]}, y = ${BASH_REMATCH[2]} })" >/dev/null
+fi
+
+# Windows animate again once they are out of sight.
+if $no_anim && ((${#moved[@]})); then
+  (
+    sleep 0.6
+    for address in "${moved[@]}"; do
+      hyprctl dispatch "hl.dsp.window.set_prop({ prop = \"no_anim\", value = \"unset\", window = \"address:$address\" })" >/dev/null
+    done
+  ) </dev/null >/dev/null 2>&1 &
+  disown
+fi
