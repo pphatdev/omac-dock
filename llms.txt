@@ -8,7 +8,7 @@ Key facts for installing and configuring it:
 - Dependencies: `hyprctl`, `jq` and `bash`, all of which ship with Omarchy.
 - Marketplace listing: https://plugins.omarchy.org/plugin.html?id=pphat.omac-dock
 - Install: `omarchy plugin add https://github.com/pphatdev/omac-dock --enable`. To install by hand instead, clone the repo and symlink it as `~/.config/omarchy/plugins/pphat.omac-dock`; the folder name must be the plugin id.
-- Then hide the stock dock with `omarchy dock visibility off` (sets `"dock": { "visibility": "off" }` in `~/.config/omarchy/shell.json`), and run `omarchy-restart-shell`. `omarchy plugin add --enable` adds `{ "id": "pphat.omac-dock" }` to `plugins`.
+- Then run `omarchy-restart-shell`. Once running, the dock turns the stock dock off itself (`omarchy dock visibility off`, which sets `"dock": { "visibility": "off" }` in `~/.config/omarchy/shell.json`), at start and whenever it is turned back on. `omarchy plugin add --enable` adds `{ "id": "pphat.omac-dock" }` to `plugins`.
   - Restarting matters: `omarchy-shell shell reloadPlugins` keeps the old compiled code and is not enough.
 - Uninstall: `omarchy plugin remove pphat.omac-dock`, then `omarchy dock visibility first-app` (Omarchy's default) to bring the stock dock back, and `omarchy-restart-shell`. If rounded corners were on and `~/.local/state/omarchy/toggles/hypr/omac-dock-corners.lua` remains, delete it and run `omarchy-restart-hyprctl`.
 - Settings go in the plugin's own entry in `plugins`, never in `dock`:
@@ -19,13 +19,15 @@ Key facts for installing and configuring it:
 - Pinned apps come from `dock.pinned`, the stock dock's list, so `omarchy dock pin <app>` and `omarchy dock unpin <app>` work.
 - Per-app click behaviour: set `X-Omarchy-Dock-Click=new` or `=workspace` in the app's `.desktop` entry.
 - Toggle the app grid over IPC, for example from a keybinding: `qs ipc -p /usr/share/omarchy/shell call pphat.omac-dock apps`.
+- Two docks on screen: the plugin is not loaded yet or predates the automatic stock-dock switch-off; update it and run `omarchy-restart-shell`.
+- An app shown twice (a pinned icon without a dot plus a running one): the window resolved to a different desktop entry than the pinned id, usually because of Flatpak and native installs side by side, distro naming, a renamed copy in `~/.local/share/applications`, or an entry without `StartupWMClass`. Compare `hyprctl clients -j | jq -r '.[].class'` with `dock.pinned`, then re-pin the matching id, remove the duplicate entry, or add `StartupWMClass`.
 - Tests: `node --test tests/*.test.cjs`. They cover `DockModel.js` (pure logic, no Quickshell), the i18n files and `scripts/sync-corners`.
 - License: MIT.
 
 ## Docs
 
 - [Marketplace listing](https://plugins.omarchy.org/plugin.html?id=pphat.omac-dock): the plugin on the Omarchy plugin marketplace, with its verification status and install command
-- [README](https://raw.githubusercontent.com/pphatdev/omac-dock/main/README.md): features, installation, configuration, project layout, development notes
+- [README](https://raw.githubusercontent.com/pphatdev/omac-dock/main/README.md): features, installation, configuration, troubleshooting, project layout, development notes
 - [Plugin manifest](https://raw.githubusercontent.com/pphatdev/omac-dock/main/manifest.json): plugin id, kind (`service`) and entry point
 - [License](https://raw.githubusercontent.com/pphatdev/omac-dock/main/LICENSE): MIT, with the Omarchy notice for the adapted dock logic
 
