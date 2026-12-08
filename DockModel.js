@@ -19,6 +19,14 @@ function normalizeVisibility(value, autohide) {
   return autohide === true ? "hidden" : "first-app"
 }
 
+// Whether Omarchy's stock dock is out: the user's `dock` settings, else the
+// defaults'. This dock replaces it, so it turns it off while it runs.
+function stockDockShown(dockConfig, defaultsConfig) {
+  var config = dockConfig && (dockConfig.visibility !== undefined || dockConfig.autohide !== undefined) ? dockConfig
+    : (defaultsConfig || {})
+  return normalizeVisibility(config.visibility, config.autohide) !== "off"
+}
+
 // The screen edge a point is closest to, for the dock dragged by its apps
 // button. The bar's edge is left out: the dock would sit on top of the bar.
 function nearestEdge(x, y, width, height, excluded) {
@@ -415,6 +423,7 @@ if (typeof module !== "undefined") {
   module.exports = {
     normalizePosition: normalizePosition,
     normalizeVisibility: normalizeVisibility,
+    stockDockShown: stockDockShown,
     isVertical: isVertical,
     edgesFor: edgesFor,
     usablePosition: usablePosition,

@@ -121,3 +121,16 @@ test("clickAction hides an app the dock just raised, before it has focus", () =>
   windows[0].raised = false
   assert.equal(DockModel.clickAction(windows, 1).action, "pick")
 })
+
+test("stockDockShown reads the user's dock settings, else the defaults'", () => {
+  const defaults = { visibility: "first-app" }
+  assert.equal(DockModel.stockDockShown({ visibility: "off" }, defaults), false)
+  assert.equal(DockModel.stockDockShown({ visibility: "always" }, defaults), true)
+  assert.equal(DockModel.stockDockShown({ visibility: "OFF " }, defaults), false)
+  // Only an older autohide flag: still on, hidden.
+  assert.equal(DockModel.stockDockShown({ autohide: true }, defaults), true)
+  // No visibility of the user's own: the defaults decide.
+  assert.equal(DockModel.stockDockShown({ pinned: ["folio"] }, defaults), true)
+  assert.equal(DockModel.stockDockShown({}, { visibility: "off" }), false)
+  assert.equal(DockModel.stockDockShown(undefined, undefined), true)
+})

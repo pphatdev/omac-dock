@@ -46,14 +46,13 @@ ln -s ~/Projects/omac-dock ~/.config/omarchy/plugins/pphat.omac-dock
 omarchy plugin enable pphat.omac-dock
 ```
 
-Then turn the stock dock off, and restart the shell to load the plugin:
+Then restart the shell to load the plugin:
 
 ```sh
-omarchy dock visibility off
 omarchy-restart-shell
 ```
 
-Together, these commands leave this in `~/.config/omarchy/shell.json`:
+Once running, the dock turns the stock dock off itself (`omarchy dock visibility off`), so the two never show together. Together, these leave this in `~/.config/omarchy/shell.json`:
 
 ```jsonc
 {
@@ -125,6 +124,39 @@ If the saved position is the bar's edge, the dock uses the opposite edge.
 - `workspace` — only bring back a window from the current workspace, otherwise launch
 
 Sizing (icon size, magnification strength and reach, gaps) is tuned at the top of [Dock.qml](Dock.qml).
+
+## Troubleshooting
+
+### Two docks on screen
+
+The dock turns the stock one off whenever it finds it on — when it starts, and if `omarchy dock visibility` brings it back — so two docks mean this plugin is not running yet, or is an older version that did not do this. Restart the shell so it loads, or update it:
+
+```sh
+omarchy plugin update pphat.omac-dock
+omarchy-restart-shell
+```
+
+`dock.visibility` in `shell.json` should then read `"off"`. The dock's own visibility lives in its `plugins` entry, not there (see [Configuration](#configuration)).
+
+### An app shows twice
+
+A pinned icon with no dot, and the same app again as a running icon after the separator, means the window was matched to a different desktop entry than the one pinned. Pins are desktop-file ids (`dock.pinned`); a window is matched to an entry by its Wayland app id (its Hyprland class), and icons are grouped by that entry's id. When the two ids differ, the dock shows two icons.
+
+This depends on how the system's apps are installed, so it shows on some machines and not others. Common causes:
+
+- **Flatpak and native installs side by side** — `org.mozilla.firefox.desktop` and `firefox.desktop` both claim the window.
+- **Distro or AUR naming** — `code`, `visual-studio-code` and `com.microsoft.VSCode` for the same editor.
+- **A copy in `~/.local/share/applications`** under a different filename than the system entry.
+- **No `StartupWMClass`** in the entry, so the match is a guess.
+
+To check, compare the window's class with the pinned id:
+
+```sh
+hyprctl clients -j | jq -r '.[].class' | sort -u
+jq '.dock.pinned' ~/.config/omarchy/shell.json
+```
+
+Then pin the entry the window resolves to (`omarchy dock unpin <old>` and `omarchy dock pin <id>`), remove the duplicate `.desktop` file, or add `StartupWMClass=<class>` to the entry you want to keep.
 
 ## Project layout
 

@@ -253,10 +253,27 @@ Item {
     root.updateRestLayout()
   }
 
+  // ── Stock dock ──────────────────────────────────────────────────────────
+  // This dock replaces Omarchy's, so the stock one is turned off whenever it
+  // is found on: at start, and if `omarchy dock visibility` brings it back.
+  // Otherwise both show. The request is sent once until the config catches up.
+  readonly property bool stockDockShown: DockModel.stockDockShown(dockConfig, defaultDockConfig)
+  property bool stockDockOffSent: false
+
+  function turnStockDockOff() {
+    if (!root.stockDockShown) { root.stockDockOffSent = false; return }
+    if (root.stockDockOffSent) return
+    root.stockDockOffSent = true
+    Util.execArgv(["omarchy-dock", "visibility", "off"])
+  }
+
+  onStockDockShownChanged: turnStockDockOff()
+
   onItemsChanged: Qt.callLater(root.syncModel)
   Component.onCompleted: {
     syncModel()
     syncCorners(roundCorners)
+    turnStockDockOff()
   }
 
   // ── Window corners ──────────────────────────────────────────────────────
