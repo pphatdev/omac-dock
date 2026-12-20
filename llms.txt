@@ -19,7 +19,7 @@ Key facts for installing and configuring it:
 - Pinned apps come from `dock.pinned`, the stock dock's list, so `omarchy dock pin <app>` and `omarchy dock unpin <app>` work.
 - Per-app click behaviour: set `X-Omarchy-Dock-Click=new` or `=workspace` in the app's `.desktop` entry.
 - Toggle the app grid over IPC, for example from a keybinding: `qs ipc -p /usr/share/omarchy/shell call pphat.omac-dock apps`.
-- Two docks on screen: the plugin is not loaded yet or predates the automatic stock-dock switch-off; update it and run `omarchy-restart-shell`.
+- Two docks on screen: the plugin is not loaded yet or is older than 1.2.0, which added the automatic stock-dock switch-off; update it and run `omarchy-restart-shell`.
 - An app shown twice (a pinned icon without a dot plus a running one): the window resolved to a different desktop entry than the pinned id, usually because of Flatpak and native installs side by side, distro naming, a renamed copy in `~/.local/share/applications`, or an entry without `StartupWMClass`. Compare `hyprctl clients -j | jq -r '.[].class'` with `dock.pinned`, then re-pin the matching id, remove the duplicate entry, or add `StartupWMClass`.
 - Tests: `node --test tests/*.test.cjs`. They cover `DockModel.js` (pure logic, no Quickshell), the i18n files and `scripts/sync-corners`.
 - License: MIT.
