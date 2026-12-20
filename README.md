@@ -21,6 +21,7 @@ It runs as an Omarchy shell **service plugin** (`pphat.omac-dock`) and replaces 
 - **Any edge** — drag the apps button toward another screen edge to move the dock there. The bar's edge is skipped.
 - **Settings menu** — right-click the apps button for position, workspace layout (tiling / floating / scrolling), visibility, and rounded window corners.
 - **Rounded windows** — optionally, app windows and their borders get rounded corners to match the shelf while the dock runs. Off by default; check *Round Window Corners* in the settings menu to turn it on.
+- **Stock dock off** — turns Omarchy's stock dock off when it starts, and again if `omarchy dock visibility` turns it back on, so the two never show together.
 - **Fullscreen aware** — hides while a fullscreen window covers its screen.
 - **Web and TUI apps** — windows from Omarchy web apps and terminal apps are matched to the launcher entry that opened them.
 
@@ -99,7 +100,7 @@ qs ipc -p /usr/share/omarchy/shell call pphat.omac-dock apps
 
 ## Configuration
 
-The dock's own settings live in its entry in `shell.json`'s `plugins` list — never in `dock`, which must stay `"off"`. They can be changed from the apps button's right-click menu or by hand:
+The dock's own settings live in its entry in `shell.json`'s `plugins` list — never in `dock`, which the dock keeps `"off"`. They can be changed from the apps button's right-click menu or by hand:
 
 | Key          | Values                                       | Default     |
 | ------------ | -------------------------------------------- | ----------- |
@@ -129,7 +130,7 @@ Sizing (icon size, magnification strength and reach, gaps) is tuned at the top o
 
 ### Two docks on screen
 
-The dock turns the stock one off whenever it finds it on — when it starts, and if `omarchy dock visibility` brings it back — so two docks mean this plugin is not running yet, or is an older version that did not do this. Restart the shell so it loads, or update it:
+The dock turns the stock one off whenever it finds it on — when it starts, and if `omarchy dock visibility` brings it back — so two docks mean this plugin is not running yet, or is older than 1.2.0, which added this. Restart the shell so it loads, or update it:
 
 ```sh
 omarchy plugin update pphat.omac-dock
